@@ -1,0 +1,227 @@
+# Spring AI Alibaba 学习路线
+
+和 `LEARNING.md`（AgentScope Harness）同一节奏：**一课一个 Demo，跑通并能讲清再往下。**
+
+## 目标与约束
+
+| 项 | 约定 |
+|----|------|
+| 主线 | **纯 Spring AI Alibaba**：`StateGraph` + Spring AI 模型 / SAA `ReactAgent` |
+| 桥接 | **`AgentScopeAgent` 放最后**（会了 SAA 再接 AgentScope 节点） |
+| Harness | 继续用 `LEARNING.md` / `harness-learn`，默认不上图 |
+| 模型 | **OpenAI 兼容**（`OPENAI_*`，方舟等同）/ DashScope / Anthropic 兼容 |
+| 版本 | SAA ≈ `2.1.0.1` |
+| 工程 | `spring-ai-alibaba-learn` → 模块 `saa-graph`（编排）‖ `harness-learn`（已学 Harness） |
+
+```
+主线：SAA Graph / Pipeline
+        ├── 确定性函数节点
+        ├── 节点内调 ChatModel / ChatClient（Spring AI）
+        └── SAA ReactAgent.asNode()
+
+最后：AgentScopeAgent 桥接（可选加深）
+```
+
+文档：[概览](https://java2ai.com/docs/overview/) · [Graph](https://github.com/spring-ai-alibaba/website/blob/main/docs/frameworks/graph-core/quick-start.md) · [多智能体模式](https://java.agentscope.io/v1/zh/docs/multi-agent/overview)
+
+---
+
+## 总进度表（按此顺序）
+
+| 状态 | 阶段 | 课 | 主题 | Demo | 难度 |
+|------|------|----|------|------|------|
+| ✅ | 0 图骨架 | **E0** | 模块脚手架 | `SaaModuleBootstrap` | ★ |
+| ✅ | 0 图骨架 | **E1** | 纯函数图（无 AI） | `PureGraphDemo` | ★ |
+| ✅ | 1 接 AI | **A1** | 图节点里调 **Spring AI** 模型 | `GraphLlmDemo` | ★★ |
+| ✅ | 1 接 AI | **A2** | 流式输出（模型 token） | `GraphLlmStreamDemo` | ★★ |
+| ✅ | 1 接 AI | **A3** | Tool / Function Calling | `GraphToolDemo` | ★★ |
+| ✅ | 2 SAA Agent | **S1** | **`ReactAgent` 最小闭环** | `FirstReactAgent` | ★★ |
+| ✅ | 2 SAA Agent | **S2** | 工具 + HITL 人机确认 | `ReactToolHitl` | ★★★ |
+| ⬜ | 3 手写图 | **W1** | 两 LLM/Agent 节点串行 | `GraphSequential` | ★★ |
+| ⬜ | 3 手写图 | **W2** | KeyStrategy 加深 | `GraphState` | ★★ |
+| ⬜ | 3 手写图 | **W3** | 条件边 + 多专家 | `GraphBranch` | ★★★ |
+| ⬜ | 3 手写图 | **W4** | 确定性 + LLM 混合（类 Dify） | `GraphMixed` | ★★★ |
+| ⬜ | 4 Pipeline | **P1** | `SequentialAgent` | `SeqPipeline` | ★★ |
+| ⬜ | 4 Pipeline | **P2** | `ParallelAgent` | `ParPipeline` | ★★ |
+| ⬜ | 4 Pipeline | **P3** | `LoopAgent` | `LoopPipeline` | ★★★ |
+| ⬜ | 5 生产 | **R1** | Checkpoint / `threadId` | `GraphCheckpoint` | ★★★ |
+| ⬜ | 5 生产 | **R2** | Graph `stream` 事件 | `GraphStream` | ★★★ |
+| ⬜ | 5 生产 | **R3** | 图级 HITL | `GraphHitl` | ★★★ |
+| ⬜ | 6 模式 | **M1** | Routing | `RoutingDemo` | ★★★ |
+| ⬜ | 6 模式 | **M2** | Handoffs | `HandoffsDemo` | ★★★★ |
+| ⬜ | 6 模式 | **M3** | Supervisor | `SupervisorDemo` | ★★★★ |
+| ⬜ | 6 模式 | **M4** | Subagents（SAA 侧） | `SubagentsDemo` | ★★★★ |
+| ⬜ | 6 模式 | **M5** | Skills（对照速通） | `SkillsDemo` | ★★ |
+| ⬜ | 6 模式 | **M6** | Debate / MsgHub | `DebateDemo` | ★★★★ |
+| ⬜ | 7 加深 | **X1** | 嵌套图 / Mermaid 导出 | `NestedGraph` | ★★★★ |
+| ⬜ | 7 加深 | **X2** | RAG 进图 | `GraphRag` | ★★★ |
+| ⬜ | 7 加深 | **X3** | MCP（Spring AI） | `GraphMcp` | ★★★ |
+| ⬜ | 7 加深 | **X4** | A2A + Nacos | `A2aDemo` | ★★★★★ |
+| ⬜ | 7 加深 | **X5** | Studio / Admin | 配置即可 | ★ |
+| ⬜ | **8 桥接（最后）** | **B0** | **`AgentScopeAgent` 桥接** | `AsBridgeDemo` | ★★ |
+| ⬜ | **8 桥接（最后）** | **B1** | 桥接 + Toolkit | `AsBridgeToolDemo` | ★★ |
+| ⬜ | **8 桥接（最后）** | **B2** | 图上混 SAA React + AgentScope 节点 | `AsMixedAgents` | ★★★ |
+
+打勾后说「写 A1」… 再落代码。
+
+---
+
+## 阶段 0 — 图骨架（已完成）
+
+### E0 / E1 ✅
+
+- 无 AI：只认 `StateGraph`、边、state、`invoke`。
+- 跑：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.PureGraphDemo`
+
+---
+
+## 阶段 1 — 图里接 Spring AI（下一课从这开始）
+
+### A1. GraphLlmDemo ✅
+
+- **学什么**：在函数节点里用 `ChatClient` 调 `ChatModel`，把模型输出写入 state。
+- **拓扑**：`START → ask_llm → END`
+- **材料**：`LearnChatModels`（OpenAI 兼容 / DashScope / Anthropic）、`GraphLlmDemo`
+- **跑**：
+  ```bash
+  export AI_DASHSCOPE_API_KEY=...   # 或 ANTHROPIC_API_KEY=...（Venus）
+  mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.GraphLlmDemo
+  ```
+- **信号**：`[node] ask_llm ← ...`；`steps=[ask_llm]`；`answer=` 模型中文回复。
+- **对照**：E1 的 `shout` 换成「调一次大模型」。
+
+### A2. GraphLlmStreamDemo ✅
+
+- **学什么**：节点里 `ChatClient.stream().chatResponse()`，把 `Flux` 写入 state；外层用 `graph.stream()` 收 `StreamingOutput.chunk()`。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.GraphLlmStreamDemo`
+- **信号**：先看到 `[graph] node=...`，再看到模型正文逐渐打出；`assembled.length > 0`。
+- **对照 A1**：A1=`invoke`+`call()` 一次拿全文；A2=`stream`+流式 Flux。
+
+### A3. GraphToolDemo ✅
+
+- **学什么**：图节点里 Spring AI Tool / Function Calling；`ChatClient.tools(...)` + `@Tool`；模型决定是否调工具。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.GraphToolDemo`
+- **信号**：日志出现 `[tool] saveNote` 与 `[tool] readNote`；`answer=` 含笔记内容。
+- **对照 A1**：A1 只问模型；A3 模型可调本地工具再回答。
+
+---
+
+## 阶段 2 — SAA ReactAgent
+
+### S1. FirstReactAgent ✅
+
+- **学什么**：`ReactAgent.builder().name(...).model(...).instruction(...).build()` + `call`（先不上工具、不上复杂图）。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.FirstReactAgent`
+- **信号**：`answer=` 有中文回复；`call` 返回 `AssistantMessage`。
+- **对照 A1**：A1 手写节点调 `ChatClient`；S1 用框架封装好的 ReAct Agent（内部仍是 Graph）。
+- **注意**：SAA 的 ReactAgent **跑在 Graph Runtime 上**（内部自带 ReAct 图）。
+
+### S2. ReactToolHitl ✅
+
+- **学什么**：`methodTools` + `HumanInTheLoopHook.approvalOn`；未列入的工具直接跑，列入的中断等人审；`MemorySaver` + 同 `threadId` 恢复。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.ReactToolHitl`（拒绝：`-Dhitl.reject=true`）
+- **信号**：第一次 `invokeAndGetOutput` 得到 `InterruptionMetadata`（尚未 `[tool] wipeAllNotes executed`）；批准恢复后笔记变空。
+- **对照**：Harness `PermissionDemo`（ASK + ConfirmResult）。
+
+---
+
+## 阶段 3 — 手写多节点工作流（纯 SAA）
+
+### W1. GraphSequential
+
+- 两节点串行（LLM 或 ReactAgent），`outputKey` / state 传递。
+- ≈ Dify 两 Agent 串联。
+
+### W2. GraphState
+
+- `ReplaceStrategy` / `AppendStrategy` 刻意对比。
+
+### W3. GraphBranch
+
+- `addConditionalEdges`；分类后进不同专家。
+
+### W4. GraphMixed
+
+- 规则/检索等确定性节点 + LLM/Agent 混排（完整「自定义工作流」）。
+
+---
+
+## 阶段 4 — Pipeline 糖（P1～P3）
+
+`SequentialAgent` / `ParallelAgent` / `LoopAgent`，**subAgents 用 SAA ReactAgent**（不是桥接）。
+
+---
+
+## 阶段 5 — 生产能力（R1～R3）
+
+Checkpoint、`stream`、图级 HITL。
+
+---
+
+## 阶段 6 — 多智能体模式（M1～M6）
+
+Routing → Handoffs → Supervisor → Subagents → Skills → Debate。  
+实现以 **纯 SAA** 为主；文档里若示例用 AgentScope，本阶段先按 SAA 等价写法落地。
+
+---
+
+## 阶段 7 — 加深（X1～X5）
+
+嵌套图、RAG、MCP、A2A、Studio——按需。
+
+---
+
+## 阶段 8 — AgentScope 桥接（最后）
+
+会了 SAA 图与 ReactAgent 之后再学：
+
+| 课 | 内容 |
+|----|------|
+| **B0** | `AgentScopeAgent.fromBuilder` / `asNode`；桥的是 `ReActAgent` 不是 Harness |
+| **B1** | 桥接节点 + AgentScope Toolkit |
+| **B2** | 同一张图里：SAA ReactAgent + AgentScopeAgent 混挂 |
+
+依赖：`spring-ai-alibaba-starter-agentscope`（传递 agentscope-core **1.0.9**，与 `harness-learn` 2.1 beta 隔离）。
+
+---
+
+## 推荐顺序
+
+```
+E0 → E1
+  → A1 → A2 → A3
+  → S1 → S2
+  → W1 → W2 → W3 → W4
+  → P1 → P2 → P3
+  → R1 → R2 → R3
+  → M1 → … → M6
+  → X… 按需
+  → B0 → B1 → B2   ← 桥接最后
+```
+
+原则：
+
+1. 先图骨架，再 **Spring AI 进节点**，再 ReactAgent / 多节点。  
+2. 先手写边，再 Pipeline。  
+3. 动态模式（Handoffs/Supervisor）放在固定拓扑之后。  
+4. **AgentScope 桥接整段垫底**，不挡主线。
+
+---
+
+## 易混概念
+
+| 概念 | 一句话 |
+|------|--------|
+| Spring AI `ChatModel` | 调模型的原子能力；可直接写在图节点里 |
+| SAA `ReactAgent` | SAA 自己的 Agent；主线智能体节点 |
+| `AgentScopeAgent` | **最后学的桥**：把 AgentScope ReAct 挂进 SAA 图 |
+| `StateGraph` | 编排层（边、状态、编译） |
+| HarnessAgent | 长跑 AgentScope；不在本主线 |
+
+---
+
+## 当前进度
+
+✅ E0、E1、A1、A2、A3、S1、**S2**（工具 + HITL）。  
+下一步：**W1 `GraphSequential`**（两节点串行）。  
+说「继续」或「写 W1」即可。

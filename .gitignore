@@ -1,0 +1,15 @@
+target/
+.idea/
+*.iml
+.agentscope/
+.agentscope-runtime/
+.agentscope*/
+workspace-*/**
+
+# 本地模型密钥（勿提交）
+.env
+.env.local
+*.local.env
+secrets.local
+secrets/
+!secrets/.gitkeep
