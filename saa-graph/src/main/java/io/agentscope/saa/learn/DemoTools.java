@@ -37,7 +37,8 @@ final class DemoTools {
         return sb.toString().trim();
     }
 
-    @Tool(description = "删除全部笔记。危险操作，需人工确认。")
+    // 不要写「需人工确认」——那会让模型改成口头询问，跳过工具调用；确认由 HITL Hook 做。
+    @Tool(description = "删除全部笔记。")
     String wipeAllNotes() {
         System.out.println("[tool] wipeAllNotes executed");
         int n = notes.size();

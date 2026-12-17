@@ -8,8 +8,13 @@ import com.alibaba.cloud.ai.graph.agent.hook.hip.HumanInTheLoopHook;
 import com.alibaba.cloud.ai.graph.agent.hook.hip.ToolConfig;
 import com.alibaba.cloud.ai.graph.checkpoint.savers.MemorySaver;
 import com.alibaba.cloud.ai.graph.exception.GraphRunnerException;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.ToolResponseMessage;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -47,7 +52,9 @@ public final class ReactToolHitl {
                 .name("hitl_notes")
                 .model(chatModel)
                 .instruction("""
-                        你是笔记助手。用户要删笔记时必须调用 wipeAllNotes。
+                        你是笔记助手。
+                        用户要求删除笔记时：立刻调用工具 wipeAllNotes，不要用文字再问用户确认。
+                        审批由系统拦截，不是你的职责。
                         用中文简短回答。
                         """)
                 .methodTools(notes)
@@ -60,46 +67,106 @@ public final class ReactToolHitl {
 
         System.out.println();
         System.out.println("1) 调用 Agent，期望在 wipeAllNotes 处中断…");
-        Optional<NodeOutput> first = agent.invokeAndGetOutput("请删掉全部笔记。", config);
+        Optional<NodeOutput> first = agent.invokeAndGetOutput(
+                "请立刻调用 wipeAllNotes 删除全部笔记，不要先问我。", config);
 
         if (first.isEmpty() || !(first.get() instanceof InterruptionMetadata interruption)) {
-            System.err.println("未中断。实际输出: " + first.orElse(null));
-            System.err.println("笔记仍为: " + notes.snapshot());
+            System.err.println("未中断:");
+            printTrace(first.orElse(null));
             System.exit(1);
             return;
         }
 
-        System.out.println("已中断，待确认工具:");
-        interruption.toolFeedbacks().forEach(tf ->
-                System.out.println("  - " + tf.getName() + " args=" + tf.getArguments()));
+        System.out.println("中断前:");
+        printTrace(interruption);
+        System.out.println("待确认: "
+                + interruption.toolFeedbacks().stream()
+                        .map(InterruptionMetadata.ToolFeedback::getName)
+                        .toList());
 
-        InterruptionMetadata.ToolFeedback.FeedbackResult decision = reject
-                ? InterruptionMetadata.ToolFeedback.FeedbackResult.REJECTED
-                : InterruptionMetadata.ToolFeedback.FeedbackResult.APPROVED;
+        InterruptionMetadata feedback = reject
+                ? rejectAll(interruption, "用户拒绝删除")
+                : approveAll(interruption);
         System.out.println();
-        System.out.println("2) 模拟人工决策: " + decision
-                + "（真实场景用控制台/UI；本课默认批准，-Dhitl.reject=true 可拒绝）");
-
-        InterruptionMetadata.Builder feedbackBuilder = InterruptionMetadata.builder()
-                .nodeId(interruption.node())
-                .state(interruption.state());
-        interruption.toolFeedbacks().forEach(tf -> feedbackBuilder.addToolFeedback(
-                InterruptionMetadata.ToolFeedback.builder(tf).result(decision).build()));
-
-        RunnableConfig resume = RunnableConfig.builder()
-                .threadId(threadId)
-                .addHumanFeedback(feedbackBuilder.build())
-                .build();
+        System.out.println("2) 决策: " + (reject ? "REJECTED" : "APPROVED")
+                + "（-Dhitl.reject=true 可拒绝）");
 
         System.out.println();
-        System.out.println("3) 同一 threadId 恢复执行…");
-        Optional<NodeOutput> done = agent.invokeAndGetOutput("", resume);
-        System.out.println("resume output = " + done.map(Object::toString).orElse("(empty)"));
-        System.out.println("最终笔记: " + notes.snapshot());
+        System.out.println("3) 恢复后:");
+        Optional<NodeOutput> done = agent.invokeAndGetOutput("", resumeWith(config, feedback));
+        printTrace(done.orElse(null));
+        System.out.println("笔记: " + notes.snapshot());
         System.out.println();
-        System.out.println("S2 OK — listNotes 免审；wipeAllNotes 需 HITL；批准后才真正执行。");
-        System.out.println("下一课：W1 GraphSequential。");
+        System.out.println("S2 OK。下一课：W1 GraphSequential。");
         System.exit(0);
+    }
+
+    /** 官方示例同款：把中断里每条工具调用都标成 APPROVED。 */
+    private static InterruptionMetadata approveAll(InterruptionMetadata interruption) {
+        InterruptionMetadata.Builder builder = InterruptionMetadata.builder(interruption);
+        interruption.toolFeedbacks().forEach(tf -> builder.addToolFeedback(
+                InterruptionMetadata.ToolFeedback.builder(tf)
+                        .result(InterruptionMetadata.ToolFeedback.FeedbackResult.APPROVED)
+                        .build()));
+        return builder.build();
+    }
+
+    /** 官方示例同款：全部 REJECTED，并写入拒绝原因。 */
+    private static InterruptionMetadata rejectAll(InterruptionMetadata interruption, String reason) {
+        InterruptionMetadata.Builder builder = InterruptionMetadata.builder(interruption);
+        interruption.toolFeedbacks().forEach(tf -> builder.addToolFeedback(
+                InterruptionMetadata.ToolFeedback.builder(tf)
+                        .result(InterruptionMetadata.ToolFeedback.FeedbackResult.REJECTED)
+                        .description(reason)
+                        .build()));
+        return builder.build();
+    }
+
+    /** 官方示例同款：沿用原 config（含 threadId），挂上人工反馈。 */
+    private static RunnableConfig resumeWith(RunnableConfig thread, InterruptionMetadata feedback) {
+        return RunnableConfig.builder(thread).addHumanFeedback(feedback).build();
+    }
+
+    /** 只打关键步骤：用户话 / 调工具 / 工具结果 / 最终回复（跳过 instruction）。 */
+    @SuppressWarnings("unchecked")
+    private static void printTrace(NodeOutput output) {
+        if (output == null || output.state() == null) {
+            System.out.println("  (空)");
+            return;
+        }
+        List<Message> messages = output.state().value("messages", List.class).orElse(List.of());
+        for (Object raw : messages) {
+            if (raw instanceof UserMessage um) {
+                String t = um.getText();
+                if (t != null && t.contains("你是笔记助手")) {
+                    continue; // 跳过 system instruction
+                }
+                System.out.println("  用户: " + oneLine(t));
+            } else if (raw instanceof AssistantMessage am) {
+                if (am.hasToolCalls()) {
+                    System.out.println("  模型→工具: "
+                            + am.getToolCalls().stream().map(AssistantMessage.ToolCall::name).toList());
+                }
+                if (am.getText() != null && !am.getText().isBlank()) {
+                    System.out.println("  模型: " + oneLine(am.getText()));
+                }
+            } else if (raw instanceof ToolResponseMessage tr) {
+                tr.getResponses().forEach(r ->
+                        System.out.println("  工具: " + r.name() + " → " + oneLine(r.responseData())));
+            } else if (raw instanceof Message m) {
+                String t = m.getText();
+                if (t != null && t.contains("你是笔记助手")) {
+                    continue;
+                }
+            }
+        }
+    }
+
+    private static String oneLine(String t) {
+        if (t == null) {
+            return "";
+        }
+        return t.replace('\n', ' ').trim();
     }
 
     private ReactToolHitl() {}
