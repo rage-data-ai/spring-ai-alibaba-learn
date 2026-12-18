@@ -37,16 +37,16 @@
 | ✅ | 1 接 AI | **A3** | Tool / Function Calling | `GraphToolDemo` | ★★ |
 | ✅ | 2 SAA Agent | **S1** | **`ReactAgent` 最小闭环** | `FirstReactAgent` | ★★ |
 | ✅ | 2 SAA Agent | **S2** | 工具 + HITL 人机确认 | `ReactToolHitl` | ★★★ |
-| ⬜ | 3 手写图 | **W1** | 两 LLM/Agent 节点串行 | `GraphSequential` | ★★ |
-| ⬜ | 3 手写图 | **W2** | KeyStrategy 加深 | `GraphState` | ★★ |
-| ⬜ | 3 手写图 | **W3** | 条件边 + 多专家 | `GraphBranch` | ★★★ |
-| ⬜ | 3 手写图 | **W4** | 确定性 + LLM 混合（类 Dify） | `GraphMixed` | ★★★ |
-| ⬜ | 4 Pipeline | **P1** | `SequentialAgent` | `SeqPipeline` | ★★ |
-| ⬜ | 4 Pipeline | **P2** | `ParallelAgent` | `ParPipeline` | ★★ |
-| ⬜ | 4 Pipeline | **P3** | `LoopAgent` | `LoopPipeline` | ★★★ |
-| ⬜ | 5 生产 | **R1** | Checkpoint / `threadId` | `GraphCheckpoint` | ★★★ |
-| ⬜ | 5 生产 | **R2** | Graph `stream` 事件 | `GraphStream` | ★★★ |
-| ⬜ | 5 生产 | **R3** | 图级 HITL | `GraphHitl` | ★★★ |
+| ✅ | 3 手写图 | **W1** | 两 LLM/Agent 节点串行 | `GraphSequential` | ★★ |
+| ✅ | 3 手写图 | **W2** | KeyStrategy 加深 | `GraphState` | ★★ |
+| ✅ | 3 手写图 | **W3** | 条件边 + 多专家 | `GraphBranch` | ★★★ |
+| ✅ | 3 手写图 | **W4** | 确定性 + LLM 混合（类 Dify） | `GraphMixed` | ★★★ |
+| ✅ | 4 Pipeline | **P1** | `SequentialAgent` | `SeqPipeline` | ★★ |
+| ✅ | 4 Pipeline | **P2** | `ParallelAgent` | `ParPipeline` | ★★ |
+| ✅ | 4 Pipeline | **P3** | `LoopAgent` | `LoopPipeline` | ★★★ |
+| ✅ | 5 生产 | **R1** | Checkpoint / `threadId` | `GraphCheckpoint` | ★★★ |
+| ✅ | 5 生产 | **R2** | Graph `stream` 事件 | `GraphStream` | ★★★ |
+| ✅ | 5 生产 | **R3** | 图级 HITL | `GraphHitl` | ★★★ |
 | ⬜ | 6 模式 | **M1** | Routing | `RoutingDemo` | ★★★ |
 | ⬜ | 6 模式 | **M2** | Handoffs | `HandoffsDemo` | ★★★★ |
 | ⬜ | 6 模式 | **M3** | Supervisor | `SupervisorDemo` | ★★★★ |
@@ -127,22 +127,33 @@
 
 ## 阶段 3 — 手写多节点工作流（纯 SAA）
 
-### W1. GraphSequential
+### W1. GraphSequential ✅
 
-- 两节点串行（LLM 或 ReactAgent），`outputKey` / state 传递。
-- ≈ Dify 两 Agent 串联。
+- **学什么**：`START → writer → polisher → END`；上一节点写 `draft`，下一节点读 state 再写 `final`。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.GraphSequential`
+- **信号**：日志先 `[node] writer → draft`，再 `polisher → final`；`steps=[writer, polisher]`。
+- **对照**：≈ Dify 两 LLM 串联；后面 P1 `SequentialAgent` 是同拓扑的糖。
 
-### W2. GraphState
+### W2. GraphState ✅
 
-- `ReplaceStrategy` / `AppendStrategy` 刻意对比。
+- **学什么**：同一 key 被多节点写入时，策略决定结果——`Replace` 覆盖，`Append` 追加列表。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.GraphState`
+- **信号**：`last=B`；`trail=[A, B]`（无 LLM）。
+- **对照 E1/W1**：`steps` 用 Append 才拼出路经；`draft`/`final` 用 Replace 才是「最新值」。
 
-### W3. GraphBranch
+### W3. GraphBranch ✅
 
-- `addConditionalEdges`；分类后进不同专家。
+- **学什么**：`addConditionalEdges` + `edge_async`；`classify` 写出 `route`，映射到 `java_expert` / `python_expert`。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.GraphBranch`
+- **信号**：Java 题 `steps=[classify, java_expert]`；Python 题走 `python_expert`。
+- **注意**：边返回值必须与 `Map` 的 key 一致（本课 `java` / `python`）。
 
-### W4. GraphMixed
+### W4. GraphMixed ✅
 
-- 规则/检索等确定性节点 + LLM/Agent 混排（完整「自定义工作流」）。
+- **学什么**：`normalize`（规则）→ `retrieve`（本地 KB）→ `answer`（LLM）；确定性节点不调模型。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.GraphMixed`
+- **信号**：命中题有 `context` 再答；未命中题 LLM 应说不知道。
+- **对照**：≈ Dify「代码/知识库 → LLM」自定义工作流。
 
 ---
 
@@ -150,11 +161,61 @@
 
 `SequentialAgent` / `ParallelAgent` / `LoopAgent`，**subAgents 用 SAA ReactAgent**（不是桥接）。
 
+### P1. SeqPipeline ✅
+
+- **学什么**：`SequentialAgent.builder().subAgents(writer, polisher)`；子 Agent 用 `outputKey` 把结果写入 state。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.SeqPipeline`
+- **信号**：state 里有 `draft` 与 `final`（`AssistantMessage`）。
+- **对照 W1**：同一「写→润色」拓扑；P1 不用手写 `addEdge`。
+- **注意**：`instruction` 里 `{input}` / `{draft}` 从 state 取值（官方写法）。Anthropic 兼容网关对此可能 ClassCast，本课用方舟 OpenAI 兼容。
+
+### P2. ParPipeline ✅
+
+- **学什么**：`ParallelAgent` 扇出同一 `input` 给多个子 Agent；各自 `outputKey`；`mergeOutputKey` + `DefaultMergeStrategy` 收拢。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.ParPipeline`
+- **信号**：同时有 `pros` / `cons`；`merged` 为含二者的 Map。
+- **对照 P1**：P1 串行 A→B；P2 并行 A∥B（至少 2 个子 Agent）。
+
+### P3. LoopPipeline ✅
+
+- **学什么**：`LoopAgent` + 唯一 `subAgent` + `LoopMode.count(n)`（另有 `condition` / `array`）。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.LoopPipeline`
+- **信号**：助手回复出现 2 轮；`outputKey=text` 为最后一轮。
+- **对照**：P1 多 Agent 串一次；P3 同一 Agent 转多圈。
+
 ---
 
 ## 阶段 5 — 生产能力（R1～R3）
 
-Checkpoint、`stream`、图级 HITL。
+### R1. GraphCheckpoint ✅
+
+- **学什么**：`ReactAgent.saver(new MemorySaver())` + `RunnableConfig.threadId(...)`；同 thread 多轮记忆，换 thread 新会话。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.GraphCheckpoint`
+- **信号**：同 thread 能答出「小明」；新 thread 答不知道。
+- **注意**：`MemorySaver` 仅进程内；生产可换持久化 CheckpointSaver。对照 S2 HITL 也依赖 saver + threadId。
+
+### R2. GraphStream ✅
+
+- **学什么**：`ReactAgent.stream(...)` 消费 `Flux<NodeOutput>`：`StreamingOutput.chunk()` 为 token；其它为节点边界。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.GraphStream`
+- **信号**：先/后有 `[graph] node=`；中间正文逐渐打出；`chunks > 0`。
+- **对照**：A2=手写图节点里 ChatClient 流；R2=Agent 自带图的 `stream()`；R1=`call` 等全文。
+
+### R3. GraphHitl ✅
+
+- **学什么**：节点实现 `InterruptableAction.interruptAfter`；`CompileConfig` + `MemorySaver`；中断后控制台输入审批 → `updateState` + `resume`。
+- **跑**：`mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.GraphHitl`  
+  中断后输入 `y`/`n`（或 通过/拒绝）。
+- **信号**：① 停在 `review`；② 你输入审批；③ resume 后通过→「已发布」，拒绝→「未发布」。
+- **对照**：S2=ReactAgent 工具级 `HumanInTheLoopHook`；R3=手写图节点级 `interruptAfter`。
+
+---
+
+## 当前进度
+
+✅ …R1、R2、**R3**（图级 HITL）。阶段 5 完成。  
+下一步：**M1 `RoutingDemo`**（多智能体 Routing）。  
+说「继续」或「写 M1」即可。
 
 ---
 
@@ -219,9 +280,3 @@ E0 → E1
 | HarnessAgent | 长跑 AgentScope；不在本主线 |
 
 ---
-
-## 当前进度
-
-✅ E0、E1、A1、A2、A3、S1、**S2**（工具 + HITL）。  
-下一步：**W1 `GraphSequential`**（两节点串行）。  
-说「继续」或「写 W1」即可。
