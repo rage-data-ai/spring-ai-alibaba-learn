@@ -9,7 +9,7 @@ IDEA：打开仓库根 `spring-ai-alibaba-learn/pom.xml` → Maven Reload。
 mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.SaaModuleBootstrap
 mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.PureGraphDemo
 
-# A1：.env 填 OPENAI_API_KEY（OpenAI 兼容；方舟等同），或 ARK_* 旧别名
+# A1：.env 填 OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL（OpenAI 兼容）
 mvn -q -pl saa-graph exec:java -Dexec.mainClass=io.agentscope.saa.learn.GraphLlmDemo
 ```
 

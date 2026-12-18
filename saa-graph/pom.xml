@@ -59,6 +59,13 @@
             <artifactId>spring-ai-alibaba-starter-agentscope</artifactId>
             <version>${saa.version}</version>
         </dependency>
+        <!-- Apple Silicon：传递依赖常是 osx-x86_64，补 aarch64 消 MacOSDns 警告 -->
+        <dependency>
+            <groupId>io.netty</groupId>
+            <artifactId>netty-resolver-dns-native-macos</artifactId>
+            <version>4.2.20.Final</version>
+            <scope>runtime</scope>
+        </dependency>
     </dependencies>
 
     <build>

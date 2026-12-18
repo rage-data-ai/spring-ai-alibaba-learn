@@ -23,8 +23,7 @@ import java.util.Map;
  * 优先级：OpenAI 兼容 → DashScope → Anthropic 兼容。
  * 密钥：环境变量优先，否则读仓库根目录 {@code .env} / {@code .env.local}。
  * <p>
- * OpenAI 兼容（方舟等同一套）：{@code OPENAI_API_KEY} / {@code OPENAI_BASE_URL} / {@code OPENAI_MODEL}；
- * 也接受 {@code ARK_*} 别名（旧配置）。
+ * OpenAI 兼容（方舟等同一套）：{@code OPENAI_API_KEY} / {@code OPENAI_BASE_URL} / {@code OPENAI_MODEL}。
  */
 final class LearnChatModels {
     private static final Map<String, String> DOT_ENV = loadDotEnv();
@@ -32,13 +31,13 @@ final class LearnChatModels {
     private LearnChatModels() {}
 
     static ChatModel create() {
-        String openaiKey = firstEnv("OPENAI_API_KEY", "ARK_API_KEY");
+        String openaiKey = env("OPENAI_API_KEY");
         if (openaiKey != null) {
-            String model = firstEnv("OPENAI_MODEL", "ARK_MODEL");
+            String model = env("OPENAI_MODEL");
             if (model == null) {
                 model = "deepseek-v4-flash-ga-260731";
             }
-            String baseUrl = firstEnv("OPENAI_BASE_URL", "ARK_BASE_URL");
+            String baseUrl = env("OPENAI_BASE_URL");
             if (baseUrl == null) {
                 baseUrl = "https://ark.cn-beijing.volces.com/api/v3";
             }
@@ -72,6 +71,8 @@ final class LearnChatModels {
                 baseUrl = "https://aigateway.venusgroup.com.cn/ai/zhipu/anthropic/v1/";
             }
             System.out.println("[model] Anthropic 兼容 → " + modelName);
+            System.out.println("[model] 提示: ReactAgent.instruction 含 {占位符} 时 Anthropic 会 ClassCast；"
+                    + "SeqPipeline/P 线请用 OPENAI_*（勿写成 ; OPENAI_）。");
             var client = AnthropicOkHttpClient.builder()
                     .apiKey(anthropic)
                     .baseUrl(baseUrl)
@@ -92,16 +93,6 @@ final class LearnChatModels {
         System.err.println("  OPENAI_MODEL=deepseek-v4-flash-ga-260731");
         System.err.println("  或 AI_DASHSCOPE_API_KEY=... / ANTHROPIC_API_KEY=...");
         System.exit(1);
-        return null;
-    }
-
-    private static String firstEnv(String... names) {
-        for (String name : names) {
-            String v = env(name);
-            if (v != null) {
-                return v;
-            }
-        }
         return null;
     }
 
@@ -126,6 +117,16 @@ final class LearnChatModels {
                     String line = raw.trim();
                     if (line.isEmpty() || line.startsWith("#")) {
                         continue;
+                    }
+                    // 误写成 "; OPENAI_API_KEY=..." 时去掉前导 ;，避免 silent 落到 Anthropic。
+                    if (line.startsWith(";")) {
+                        String rest = line.substring(1).trim();
+                        if (rest.startsWith("OPENAI_")) {
+                            System.out.println("[model] 警告: 已忽略行首 ';' → " + rest.split("=", 2)[0]);
+                            line = rest;
+                        } else {
+                            continue;
+                        }
                     }
                     int eq = line.indexOf('=');
                     if (eq <= 0) {
