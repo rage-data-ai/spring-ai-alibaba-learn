@@ -54,8 +54,10 @@ public final class ParPipeline {
         OverAllState state = pipeline.invoke("微服务架构")
                 .orElseThrow(() -> new IllegalStateException("empty state"));
 
-        System.out.println("pros = " + textOf(state.value("pros").orElse(null)));
-        System.out.println("cons = " + textOf(state.value("cons").orElse(null)));
+        Object prosValue = state.value("pros").orElse(null);
+        Object consValue = state.value("cons").orElse(null);
+        System.out.println("pros = " + (prosValue instanceof AssistantMessage am ? am.getText() : String.valueOf(prosValue)));
+        System.out.println("cons = " + (consValue instanceof AssistantMessage am ? am.getText() : String.valueOf(consValue)));
         Object merged = state.value("merged").orElse(null);
         if (merged instanceof java.util.Map<?, ?> map) {
             System.out.println("merged.keys = " + map.keySet());
@@ -66,13 +68,6 @@ public final class ParPipeline {
         System.out.println("P2 OK — 对照 P1：并行扇出，各 outputKey 互不覆盖。");
         System.out.println("下一课：P3 LoopPipeline（LoopAgent）。");
         System.exit(0);
-    }
-
-    private static String textOf(Object value) {
-        if (value instanceof AssistantMessage am) {
-            return am.getText();
-        }
-        return String.valueOf(value);
     }
 
     private ParPipeline() {}

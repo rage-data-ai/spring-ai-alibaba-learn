@@ -96,7 +96,7 @@ final class LearnChatModels {
         return null;
     }
 
-    private static String env(String name) {
+    static String env(String name) {
         String v = System.getenv(name);
         if (v != null && !v.isBlank()) {
             return v;

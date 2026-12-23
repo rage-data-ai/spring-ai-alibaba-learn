@@ -1,0 +1,19 @@
+<configuration>
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} -- %msg%n</pattern>
+        </encoder>
+    </appender>
+    <!-- SimpleVectorStore 入库时默认打 INFO，学习 Demo 只保留告警 -->
+    <logger name="org.springframework.ai.vectorstore" level="WARN"/>
+    <logger name="io.modelcontextprotocol" level="WARN"/>
+    <logger name="org.springframework.ai.mcp" level="WARN"/>
+    <!-- X4 Boot / Nacos 启动日志较多，学习 Demo 只保留告警 -->
+    <logger name="org.springframework" level="WARN"/>
+    <logger name="org.apache" level="WARN"/>
+    <logger name="com.alibaba.nacos" level="ERROR"/>
+    <logger name="com.alibaba.cloud.ai.a2a" level="INFO"/>
+    <root level="INFO">
+        <appender-ref ref="STDOUT"/>
+    </root>
+</configuration>

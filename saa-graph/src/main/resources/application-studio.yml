@@ -1,0 +1,25 @@
+server:
+  port: 18081
+  address: 127.0.0.1
+
+spring:
+  main:
+    banner-mode: off
+    web-application-type: servlet
+  ai:
+    alibaba:
+      a2a:
+        nacos:
+          discovery:
+            enabled: false
+          registry:
+            enabled: false
+        server:
+          card:
+            name: studio_tutor
+
+logging:
+  level:
+    root: WARN
+    io.agentscope.saa.learn: INFO
+    com.alibaba.cloud.ai.agent.studio: INFO

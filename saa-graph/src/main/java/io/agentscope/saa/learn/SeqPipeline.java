@@ -52,19 +52,14 @@ public final class SeqPipeline {
         OverAllState state = pipeline.invoke("用一句话介绍 StateGraph")
                 .orElseThrow(() -> new IllegalStateException("empty state"));
 
-        System.out.println("draft = " + textOf(state.value("draft").orElse(null)));
-        System.out.println("final = " + textOf(state.value("final").orElse(null)));
+        Object draftValue = state.value("draft").orElse(null);
+        Object finalValue = state.value("final").orElse(null);
+        System.out.println("draft = " + (draftValue instanceof AssistantMessage am ? am.getText() : String.valueOf(draftValue)));
+        System.out.println("final = " + (finalValue instanceof AssistantMessage am ? am.getText() : String.valueOf(finalValue)));
         System.out.println();
         System.out.println("P1 OK — 对照 W1：拓扑相同，SequentialAgent 省掉手写边。");
         System.out.println("下一课：P2 ParPipeline（ParallelAgent）。");
         System.exit(0);
-    }
-
-    private static String textOf(Object value) {
-        if (value instanceof AssistantMessage am) {
-            return am.getText();
-        }
-        return String.valueOf(value);
     }
 
     private SeqPipeline() {}

@@ -48,19 +48,19 @@ public final class LoopPipeline {
 
         System.out.println("各轮助手回复:");
         printAssistantRounds(state);
-        System.out.println("outputKey text = " + textOf(state.value("text").orElse(null)));
+        Object textValue = state.value("text").orElse(null);
+        String text;
+        if (textValue instanceof AssistantMessage am) {
+            String t = am.getText();
+            text = (t == null || t.isBlank()) ? "(空)" : t;
+        } else {
+            text = textValue == null ? "(null)" : String.valueOf(textValue);
+        }
+        System.out.println("outputKey text = " + text);
         System.out.println();
         System.out.println("P3 OK — LoopMode.count(n)；也可用 condition / array。");
         System.out.println("下一课：阶段 5 R1 GraphCheckpoint，或说「继续」。");
         System.exit(0);
-    }
-
-    private static String textOf(Object value) {
-        if (value instanceof AssistantMessage am) {
-            String t = am.getText();
-            return (t == null || t.isBlank()) ? "(空)" : t;
-        }
-        return value == null ? "(null)" : String.valueOf(value);
     }
 
     @SuppressWarnings("unchecked")
@@ -70,7 +70,8 @@ public final class LoopPipeline {
         for (Object m : messages) {
             if (m instanceof AssistantMessage am) {
                 round++;
-                System.out.println("  #" + round + " " + textOf(am));
+                String t = am.getText();
+                System.out.println("  #" + round + " " + ((t == null || t.isBlank()) ? "(空)" : t));
             }
         }
         if (round == 0) {

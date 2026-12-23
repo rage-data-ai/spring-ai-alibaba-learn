@@ -25,11 +25,48 @@
             <artifactId>spring-ai-alibaba-graph-core</artifactId>
             <version>${saa.version}</version>
         </dependency>
+        <!-- ReactAgent / AgentTool：包名 com.alibaba.cloud.ai.graph.agent，不在 graph-core 里 -->
+        <dependency>
+            <groupId>com.alibaba.cloud.ai</groupId>
+            <artifactId>spring-ai-alibaba-agent-framework</artifactId>
+            <version>${saa.version}</version>
+        </dependency>
         <!-- OpenAI 兼容（OPENAI_*；方舟等同一套） -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-openai</artifactId>
             <version>2.1.0</version>
+        </dependency>
+        <!-- X2：SimpleVectorStore / SearchRequest -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-vector-store</artifactId>
+            <version>2.1.0</version>
+        </dependency>
+        <!-- X3：MCP 客户端 + ToolCallback 适配（无 Spring Boot 自动配置） -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-mcp</artifactId>
+            <version>2.1.0</version>
+        </dependency>
+        <!-- X4：A2A Server / Nacos 注册发现；会带上 Spring Boot Web -->
+        <dependency>
+            <groupId>com.alibaba.cloud.ai</groupId>
+            <artifactId>spring-ai-alibaba-starter-a2a-nacos</artifactId>
+            <version>${saa.version}</version>
+        </dependency>
+        <!-- X5：嵌入式 Agent Chat UI，打开 /chatui/index.html -->
+        <dependency>
+            <groupId>com.alibaba.cloud.ai</groupId>
+            <artifactId>spring-ai-alibaba-studio</artifactId>
+            <version>${saa.version}</version>
+            <exclusions>
+                <!-- Studio 默认带 DashScope 自动配置；本仓库模型走 OPENAI_*，不设 DashScope key -->
+                <exclusion>
+                    <groupId>com.alibaba.cloud.ai</groupId>
+                    <artifactId>spring-ai-alibaba-starter-dashscope</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>com.openai</groupId>

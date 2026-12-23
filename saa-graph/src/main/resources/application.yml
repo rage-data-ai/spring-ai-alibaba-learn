@@ -1,0 +1,36 @@
+server:
+  port: 18080
+  address: 127.0.0.1
+
+spring:
+  main:
+    banner-mode: off
+    web-application-type: servlet
+  ai:
+    alibaba:
+      a2a:
+        server:
+          address: 127.0.0.1
+          port: 18080
+          version: 1.0.0
+          card:
+            name: course_tutor
+            description: 课程助教，用一两句中文讲解本仓库课程
+            url: http://127.0.0.1:18080/a2a
+            capabilities:
+              streaming: false
+              push-notifications: false
+              state-transition-history: false
+        nacos:
+          server-addr: 127.0.0.1:8848
+          namespace: public
+          discovery:
+            enabled: true
+          registry:
+            enabled: true
+
+logging:
+  level:
+    root: WARN
+    io.agentscope.saa.learn: INFO
+    com.alibaba.cloud.ai.a2a: INFO
